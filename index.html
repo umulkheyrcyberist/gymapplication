@@ -1,0 +1,1195 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GymBill</title>
+<link rel="icon" href="data:,">
+<!-- APP: GymBill · v1.3 · Level 1 Prototype · 2026-11-28 · changelog at the end of this file -->
+<style>
+/* THEME */
+:root{
+  --background:#f6f5f3; --foreground:#1b1917; --card:#ffffff; --muted:#eeece8; --muted-foreground:#5f5a54;
+  --border:#ddd8d1; --primary:#c2410c; --primary-foreground:#ffffff; --success:#166534; --warning:#854d0e;
+  --destructive:#b91c1c; --radius:10px; --chart-1:#ea580c; --chart-2:#0e7490;
+}
+[data-theme="dark"]{
+  --background:#101011; --foreground:#f4f2ef; --card:#19191b; --muted:#242427; --muted-foreground:#a9a49d;
+  --border:#323236; --primary:#fb7a24; --primary-foreground:#1a0c02; --success:#4ade80; --warning:#facc15;
+  --destructive:#f87171; --chart-1:#fb7a24; --chart-2:#38bdf8;
+}
+/* BASE */
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--background);color:var(--foreground);font:14px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+h1{font-size:28px;line-height:1.15;font-weight:700;letter-spacing:-.01em}
+h2{font-size:16px;font-weight:650}
+a{color:inherit;text-decoration-color:var(--primary);text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.num,table{font-variant-numeric:tabular-nums}
+.sub{color:var(--muted-foreground)}
+.mono{font-family:Consolas,Menlo,monospace;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* LAYOUT */
+.login{min-height:100vh;display:grid;place-items:center;padding:16px}
+.login .card{width:min(400px,100%);padding:24px}
+.login .logo{padding:0 0 16px}
+.login .logo svg{color:var(--primary)}
+.login input,.login .btn{width:100%}
+.login .proto{display:inline-block;margin-bottom:12px}
+.shell{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:100vh}
+.shell.collapsed{grid-template-columns:minmax(0,1fr)}
+.shell.collapsed .side{display:none}
+.side{background:var(--card);border-right:1px solid var(--border);padding:16px 12px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;padding:4px 8px 16px}
+.logo svg{color:var(--primary)}
+.side a.nav{display:flex;gap:10px;align-items:center;padding:9px 10px;border-radius:var(--radius);text-decoration:none;color:var(--muted-foreground);font-weight:600}
+.side a.nav:hover{background:var(--muted);color:var(--foreground)}
+.side a.nav[aria-current="page"]{background:var(--primary);color:var(--primary-foreground)}
+.who{margin-top:auto;border-top:1px solid var(--border);padding:12px 8px 0}
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:10px 20px;background:var(--background);border-bottom:1px solid var(--border)}
+.top .crumb{margin-right:auto;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+main{padding:20px;max-width:1280px;width:100%;margin:0 auto}
+.pagehead{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px;margin-bottom:12px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:12px;margin-bottom:12px;align-items:start}
+.stack{display:grid;gap:12px}
+.scrim{display:none}
+/* COMPONENTS */
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px;min-width:0}
+.card>h2{margin-bottom:10px}
+.kpi .value{font-size:28px;font-weight:750;line-height:1.2;overflow-wrap:anywhere}
+.kpi .label{color:var(--muted-foreground);font-weight:600}
+.kpi small{color:var(--muted-foreground);display:block}
+.up{color:var(--success)} .down{color:var(--destructive)}
+.btn{font:inherit;font-weight:650;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:6px 14px;border-radius:var(--radius);border:1px solid var(--border);background:var(--card);color:var(--foreground);cursor:pointer;text-decoration:none}
+.btn:hover:not(:disabled){border-color:var(--primary)}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:var(--primary-foreground)}
+.btn.danger{color:var(--destructive)}
+.btn.small{min-height:30px;padding:3px 10px;font-size:12px}
+.btn:disabled{opacity:.5;cursor:default}
+.menu-btn{padding:6px 10px}
+.proto{border:1px dashed var(--primary);color:var(--primary);border-radius:99px;padding:2px 10px;font-size:12px;font-weight:700;white-space:nowrap}
+.badge{display:inline-block;border:1px solid currentColor;border-radius:99px;padding:0 9px;font-size:12px;font-weight:650;white-space:nowrap;color:var(--muted-foreground)}
+.badge.ok{color:var(--success)} .badge.warn{color:var(--warning)} .badge.bad{color:var(--destructive)}
+input,select{font:inherit;color:var(--foreground);background:var(--background);border:1px solid var(--border);border-radius:var(--radius);padding:7px 10px;min-height:36px;max-width:100%}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.filters input{flex:1 1 220px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--border);vertical-align:middle}
+th{font-size:12px;color:var(--muted-foreground);font-weight:650;white-space:nowrap}
+th button{all:unset;cursor:pointer}
+th button:focus-visible{outline:2px solid var(--primary)}
+td{overflow-wrap:break-word}
+.r{text-align:right;white-space:nowrap}
+.pager{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
+.empty{text-align:center;padding:32px 16px;color:var(--muted-foreground)}
+.empty .btn{margin-top:10px}
+.skeleton{height:90px;border-radius:var(--radius);background:var(--muted);animation:pulse 1s ease-in-out infinite alternate;margin-bottom:12px}
+@keyframes pulse{to{opacity:.45}}
+.alert{border:1px solid var(--warning);border-radius:var(--radius);padding:10px 14px;margin-bottom:12px}
+dialog{margin:auto;width:min(520px,calc(100vw - 24px));max-height:calc(100vh - 24px);background:var(--card);color:var(--foreground);border:1px solid var(--border);border-radius:var(--radius);padding:20px}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog h2{margin-bottom:12px}
+.field{display:grid;gap:4px;margin-bottom:12px}
+.field label{font-weight:650}
+.field .err{color:var(--destructive);font-size:12px}
+.field [aria-invalid="true"]{border-color:var(--destructive)}
+.check{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+.check input{min-height:0}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:0 12px}
+.form-error{color:var(--destructive);margin-bottom:10px}
+.actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.preview{background:var(--muted);border-radius:var(--radius);padding:10px 12px;margin-bottom:12px}
+#toasts{position:fixed;right:16px;bottom:16px;z-index:20;display:grid;gap:8px;max-width:calc(100vw - 32px)}
+.toast{background:var(--foreground);color:var(--background);border-radius:var(--radius);padding:10px 14px;font-weight:600}
+dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 16px}
+dt{color:var(--muted-foreground)}
+dd{overflow-wrap:anywhere}
+svg.chart{width:100%;max-width:560px;height:auto;display:block;margin:0 auto}
+svg.chart text{fill:var(--muted-foreground);font-size:11px}
+.totals{margin-left:auto;max-width:300px;margin-top:12px}
+.totals div{display:flex;justify-content:space-between;gap:12px;padding:3px 0}
+.totals .grand{border-top:1px solid var(--border);font-weight:750;font-size:16px}
+@media (max-width:760px){
+  .shell,.shell.collapsed{grid-template-columns:minmax(0,1fr)}
+  .side,.shell.collapsed .side{display:flex;position:fixed;left:0;top:0;bottom:0;width:240px;z-index:11;transform:translateX(-100%);visibility:hidden;transition:transform .18s,visibility .18s}
+  .shell.open .side{transform:none;visibility:visible}
+  .shell.open .scrim{display:block;position:fixed;inset:0;z-index:10;background:rgba(0,0,0,.55)}
+  .top{padding:8px 10px;gap:6px;flex-wrap:wrap}
+  main{padding:12px}
+}
+@media print{
+  :root,[data-theme="dark"]{--background:#fff;--foreground:#000;--card:#fff;--muted:#fff;--muted-foreground:#333;--border:#bbb;--primary:#000;--success:#000;--warning:#000;--destructive:#000}
+  .side,.top,.no-print,#toasts{display:none!important}
+  .shell{display:block}
+  main{padding:0}
+  .card{border:0;padding:0}
+}
+</style>
+</head>
+<body>
+<div id="app"><main><div class="skeleton"></div></main></div>
+<dialog id="dialog" aria-labelledby="dialogTitle"></dialog>
+<div id="toasts" role="status" aria-live="polite"></div>
+<noscript>GymBill needs JavaScript.</noscript>
+
+<script>
+"use strict";
+/* ================= CONFIG ================= */
+const CONFIG = {
+  version: "1.3", prefix: "gymbill:", schemaVersion: 3, delayMs: 120, pageSize: 12,
+  roles: { admin: "Admin", desk: "Front desk", viewer: "Viewer", subscriber: "Subscriber" },
+  permissions: {
+    admin: ["member.write", "sale.write", "payment.record", "invoice.void", "payment.reverse", "plan.write", "settings.write", "data.reset"],
+    desk: ["member.write", "sale.write", "payment.record"],
+    viewer: [],
+    subscriber: ["payment.self"],
+  },
+  methods: { cash: "Cash", card: "Card", bank: "Bank transfer", online: "Online (demo)" },
+  deskMethods: ["cash", "card", "bank"], /* "online" is created only by the subscriber's demo checkout */
+  sources: { sale: "Plan sale", manual: "Manual" },
+  kinds: { membership: "Membership", addon: "Add-on" },
+  currencies: ["USD", "EUR", "GBP", "INR", "LKR", "AED", "SGD", "AUD"],
+  subscriberNav: [["invoices", "My invoices"], ["payments", "My payments"]],
+  nav: [["dashboard", "Dashboard"], ["members", "Members"], ["plans", "Plans"], ["invoices", "Invoices"], ["payments", "Payments"], ["settings", "Settings"]],
+};
+
+/* ================= UTILS ================= */
+class Safe { constructor(s) { this.s = s; } toString() { return this.s; } }
+const escapeHtml = (v) => String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const renderValue = (v) => v instanceof Safe ? v.s : Array.isArray(v) ? v.map(renderValue).join("") : v === null || v === undefined || v === false ? "" : escapeHtml(v);
+const html = (strings, ...values) => new Safe(strings.reduce((out, s, i) => out + s + (i < values.length ? renderValue(values[i]) : ""), ""));
+
+const pad = (n) => String(n).padStart(2, "0");
+const toDay = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parseDay = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+const today = () => toDay(new Date());
+const addDays = (s, n) => { const d = parseDay(s); d.setDate(d.getDate() + n); return toDay(d); };
+const isDay = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s) && toDay(parseDay(s)) === s;
+const formatDay = (s) => s ? new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", year: "numeric" }).format(parseDay(s)) : "–";
+const monthName = (key) => new Intl.DateTimeFormat(undefined, { month: "short" }).format(parseDay(key + "-01"));
+const uid = () => crypto.randomUUID ? crypto.randomUUID() : "id-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2);
+const nowIso = () => new Date().toISOString();
+const sum = (list, f) => list.reduce((t, x) => t + f(x), 0);
+const byId = (list, id) => list.find((x) => x.id === id);
+/* Text such as "49.90" to integer cents, without floating-point arithmetic. Returns null if invalid. */
+const toCents = (text) => {
+  const m = /^(\d{1,9})(?:\.(\d{1,2}))?$/.exec(String(text).trim());
+  return m ? Number(m[1]) * 100 + Number((m[2] || "").padEnd(2, "0")) : null;
+};
+const centsToInput = (c) => `${Math.floor(c / 100)}.${pad(c % 100)}`;
+
+/* ================= SCHEMAS ================= */
+function result(data, errors) {
+  return Object.keys(errors).length ? { ok: false, error: "Please fix the highlighted fields.", fieldErrors: errors } : { ok: true, data };
+}
+function text(input, key, label, errors, max = 80, required = true) {
+  const v = String(input[key] ?? "").trim();
+  if (required && !v) errors[key] = `${label} is required.`;
+  else if (v.length > max) errors[key] = `${label} must be ${max} characters or fewer.`;
+  return v;
+}
+function wholeNumber(input, key, label, errors, min, max) {
+  const raw = String(input[key] ?? "").trim();
+  const v = Number(raw);
+  if (!/^\d+$/.test(raw) || v < min || v > max) errors[key] = `${label} must be a whole number from ${min} to ${max}.`;
+  return v;
+}
+function taxPercent(input, key, errors) {
+  const bp = toCents(input[key]); /* 8.25% → 825 basis points */
+  if (bp === null || bp > 10000) errors[key] = "Tax must be between 0 and 100, with up to 2 decimals.";
+  return bp;
+}
+const SCHEMAS = {
+  member(input) {
+    const e = {};
+    const data = { name: text(input, "name", "Name", e), phone: text(input, "phone", "Phone", e, 30), email: text(input, "email", "Email", e, 120, false).toLowerCase(), joinDate: String(input.joinDate ?? "") };
+    if (!e.phone && !/^[+\d][\d\s()-]{5,}$/.test(data.phone)) e.phone = "Enter a valid phone number.";
+    if (data.email && !e.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) e.email = "Enter a valid email address.";
+    if (!isDay(data.joinDate)) e.joinDate = "Enter a valid join date.";
+    return result(data, e);
+  },
+  plan(input) {
+    const e = {};
+    const data = { name: text(input, "name", "Name", e, 60), kind: input.kind, priceCents: toCents(input.price), days: wholeNumber(input, "days", "Length in days", e, 1, 1095), active: Boolean(input.active) };
+    if (!(data.kind in CONFIG.kinds)) e.kind = "Choose a type.";
+    if (!data.priceCents) e.price = "Enter a price above 0, with up to 2 decimals.";
+    return result(data, e);
+  },
+  sale(input) {
+    const e = {};
+    const data = { memberId: input.memberId, planId: input.planId, startDate: String(input.startDate ?? ""), discountCents: String(input.discount ?? "").trim() ? toCents(input.discount) : 0, draft: Boolean(input.draft) };
+    if (!data.memberId) e.memberId = "Choose a member.";
+    if (!data.planId) e.planId = "Choose a plan.";
+    if (!isDay(data.startDate)) e.startDate = "Enter a valid start date.";
+    if (data.discountCents === null) e.discount = "Enter an amount such as 10 or 10.50.";
+    return result(data, e);
+  },
+  manualInvoice(input) {
+    const e = {};
+    const data = { memberId: input.memberId, description: text(input, "description", "Description", e, 120), amountCents: toCents(input.amount), discountCents: String(input.discount ?? "").trim() ? toCents(input.discount) : 0, taxable: Boolean(input.taxable), dueDate: String(input.dueDate ?? ""), draft: Boolean(input.draft) };
+    if (!data.memberId) e.memberId = "Choose a member.";
+    if (!data.amountCents) e.amount = "Enter an amount above 0, with up to 2 decimals.";
+    if (data.discountCents === null) e.discount = "Enter an amount such as 10 or 10.50.";
+    else if (data.amountCents && data.discountCents > data.amountCents) e.discount = "The discount cannot exceed the amount.";
+    if (!isDay(data.dueDate)) e.dueDate = "Enter a valid due date.";
+    else if (data.dueDate < today()) e.dueDate = "The due date cannot be in the past.";
+    return result(data, e);
+  },
+  payment(input) {
+    const e = {};
+    const data = { invoiceId: input.invoiceId, amountCents: toCents(input.amount), method: input.method, paidOn: String(input.paidOn ?? ""), reference: text(input, "reference", "Reference", e, 60, false) };
+    if (!data.amountCents) e.amount = "Enter an amount above 0.";
+    if (!CONFIG.deskMethods.includes(data.method)) e.method = "Choose a payment method.";
+    if (!isDay(data.paidOn)) e.paidOn = "Enter a valid date.";
+    else if (data.paidOn > today()) e.paidOn = "The payment date cannot be in the future.";
+    return result(data, e);
+  },
+  settings(input) {
+    const e = {};
+    const data = { gymName: text(input, "gymName", "Gym name", e, 60), currency: input.currency, taxBp: taxPercent(input, "tax", e), dueDays: wholeNumber(input, "dueDays", "Days until due", e, 0, 90) };
+    if (!CONFIG.currencies.includes(data.currency)) e.currency = "Choose a currency.";
+    return result(data, e);
+  },
+};
+
+/* Sample member names. Somali naming: a given name followed by the father's name. */
+const SAMPLE_NAMES = {
+  first: ["Abdirahman", "Ayaan", "Mohamed", "Hodan", "Ahmed", "Sagal", "Abdullahi", "Fadumo", "Yusuf", "Hibo", "Liban", "Nimco", "Mahad", "Asha", "Khadar", "Ifrah"],
+  last: ["Hassan", "Warsame", "Farah", "Jama", "Nur", "Hersi", "Aden", "Dirie", "Omar", "Isse", "Guled", "Abdi"],
+};
+/* the lists used up to v1.1; needed only to rename sample members already saved in a browser */
+const OLD_SAMPLE_NAMES = {
+  first: ["Alex", "Sam", "Priya", "Marco", "Lena", "Omar", "Nina", "Kai", "Ravi", "Mia", "Jonas", "Ada", "Theo", "Zara", "Ivan", "Noor"],
+  last: ["Stone", "Rivera", "Okafor", "Lindqvist", "Haddad", "Moreau", "Tanaka", "Silva", "Novak", "Fernando", "Walsh", "Kaur"],
+};
+
+/* ================= SERVICE (pure rules, no DOM, no storage) ================= */
+const SERVICE = {
+  /* tax applies after the discount; rounded to the nearest cent */
+  invoiceTotals(subtotalCents, discountCents, taxBp) {
+    const net = subtotalCents - discountCents;
+    const taxCents = Math.round((net * taxBp) / 10000);
+    return { subtotalCents, discountCents, taxBp, taxCents, totalCents: net + taxCents };
+  },
+  /* everything one subscriber may see: their own records only, and never drafts */
+  scopeToMember(db, memberId) {
+    const invoices = db.invoices.filter((i) => i.memberId === memberId && i.state !== "draft");
+    const ids = new Set(invoices.map((i) => i.id));
+    const subscriptions = db.subscriptions.filter((s) => s.memberId === memberId && invoices.some((i) => i.subscriptionId === s.id));
+    const planIds = new Set(subscriptions.map((s) => s.planId));
+    const { gymName, currency, taxBp, dueDays } = db.settings;
+    return {
+      schemaVersion: db.schemaVersion, settings: { gymName, currency, taxBp, dueDays },
+      members: db.members.filter((m) => m.id === memberId), plans: db.plans.filter((p) => planIds.has(p.id)),
+      subscriptions, invoices, payments: db.payments.filter((p) => ids.has(p.invoiceId)),
+    };
+  },
+  /* a draft keeps its due date if still ahead; otherwise it gets the standard term */
+  issueDueDate: (dueDate, on, dueDays) => dueDate >= on ? dueDate : addDays(on, dueDays),
+  /* only an untouched sample member (old sample name and its generated email) is renamed; anyone added or edited keeps their details */
+  renameSampleMember(m) {
+    const [first, last, ...rest] = String(m.name).split(" ");
+    const f = OLD_SAMPLE_NAMES.first.indexOf(first);
+    const l = OLD_SAMPLE_NAMES.last.indexOf(last);
+    const found = /^[a-z]+\.[a-z]+(\d+)@example\.com$/.exec(m.email || "");
+    if (rest.length || f < 0 || l < 0 || !found || m.email !== `${first}.${last}${found[1]}@example.com`.toLowerCase()) return m;
+    const name = `${SAMPLE_NAMES.first[f]} ${SAMPLE_NAMES.last[l]}`;
+    return { ...m, name, email: `${name.toLowerCase().replace(" ", ".")}${found[1]}@example.com` };
+  },
+  /* v1 → v2: invoices record where they came from. v2 → v3: Somali sample names. */
+  migrate(data) {
+    if (!Array.isArray(data.invoices)) return data;
+    let next = data;
+    if (next.schemaVersion === 1) next = { ...next, schemaVersion: 2, invoices: next.invoices.map((i) => ({ ...i, source: "sale", createdBy: "" })) };
+    if (next.schemaVersion === 2) next = { ...next, schemaVersion: 3, members: (next.members || []).map(SERVICE.renameSampleMember) };
+    return next;
+  },
+  endDate: (startDate, days) => addDays(startDate, days - 1),
+  paidCents: (invoiceId, payments) => sum(payments.filter((p) => p.invoiceId === invoiceId), (p) => p.amountCents),
+  balanceCents(invoice, payments) {
+    return invoice.state === "issued" ? invoice.totalCents - SERVICE.paidCents(invoice.id, payments) : 0;
+  },
+  /* draft | void | paid | overdue | partial | unpaid */
+  invoiceStatus(invoice, payments, on) {
+    if (invoice.state !== "issued") return invoice.state;
+    const paid = SERVICE.paidCents(invoice.id, payments);
+    if (paid >= invoice.totalCents) return "paid";
+    if (invoice.dueDate < on) return "overdue";
+    return paid > 0 ? "partial" : "unpaid";
+  },
+  membershipsOf(db, memberId) {
+    return db.subscriptions.filter((s) => s.memberId === memberId && !s.cancelled && byId(db.plans, s.planId).kind === "membership");
+  },
+  memberStatus(db, memberId, on) {
+    const subs = SERVICE.membershipsOf(db, memberId);
+    if (!subs.length) return "none";
+    if (subs.some((s) => s.startDate <= on && s.endDate >= on)) return "active";
+    return subs.some((s) => s.startDate > on) ? "upcoming" : "expired";
+  },
+  /* last day of continuous cover starting from today, following back-to-back renewals; null if not covered */
+  coverEnd(subs, on) {
+    let end = null;
+    for (const s of [...subs].sort((a, b) => a.startDate.localeCompare(b.startDate))) {
+      if (end === null) { if (s.startDate <= on && s.endDate >= on) end = s.endDate; }
+      else if (s.startDate <= addDays(end, 1) && s.endDate > end) end = s.endDate;
+    }
+    return end;
+  },
+  overlaps: (subs, start, end) => subs.some((s) => start <= s.endDate && end >= s.startDate),
+  nextStart(subs, on) {
+    const latest = subs.map((s) => s.endDate).sort().pop();
+    return latest && latest >= on ? addDays(latest, 1) : on;
+  },
+  monthKeys(on, count) {
+    const d = parseDay(on);
+    return Array.from({ length: count }, (_, i) => toDay(new Date(d.getFullYear(), d.getMonth() - (count - 1 - i), 1)).slice(0, 7));
+  },
+  revenueBetween: (payments, from, to) => sum(payments.filter((p) => p.paidOn >= from && p.paidOn <= to), (p) => p.amountCents),
+  /* same number of days into the previous month, capped at that month's last day */
+  previousPeriod(on) {
+    const d = parseDay(on);
+    const lastPrev = new Date(d.getFullYear(), d.getMonth(), 0);
+    const to = new Date(lastPrev.getFullYear(), lastPrev.getMonth(), Math.min(d.getDate(), lastPrev.getDate()));
+    return { from: toDay(new Date(lastPrev.getFullYear(), lastPrev.getMonth(), 1)), to: toDay(to) };
+  },
+  changePercent: (now, before) => before === 0 ? null : Math.round(((now - before) / before) * 100),
+  metrics(db, on) {
+    const prev = SERVICE.previousPeriod(on);
+    const revenue = SERVICE.revenueBetween(db.payments, on.slice(0, 8) + "01", on);
+    const prevRevenue = SERVICE.revenueBetween(db.payments, prev.from, prev.to);
+    const open = db.invoices.filter((i) => SERVICE.balanceCents(i, db.payments) > 0);
+    const overdue = open.filter((i) => i.dueDate < on).sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+    const since = addDays(on, -89);
+    const recent = db.invoices.filter((i) => i.state === "issued" && i.issueDate >= since && i.issueDate <= on);
+    const billed = sum(recent, (i) => i.totalCents);
+    const collected = sum(recent, (i) => SERVICE.paidCents(i.id, db.payments));
+    const active = db.members.filter((m) => SERVICE.memberStatus(db, m.id, on) === "active");
+    const limit = addDays(on, 7);
+    const expiring = active.map((m) => ({ member: m, end: SERVICE.coverEnd(SERVICE.membershipsOf(db, m.id), on) }))
+      .filter((x) => x.end <= limit).sort((a, b) => a.end.localeCompare(b.end));
+    return {
+      revenue, prevRevenue, change: SERVICE.changePercent(revenue, prevRevenue),
+      outstanding: sum(open, (i) => SERVICE.balanceCents(i, db.payments)), openCount: open.length,
+      overdue, overdueCents: sum(overdue, (i) => SERVICE.balanceCents(i, db.payments)),
+      activeCount: active.length, expiring,
+      collectionRate: billed ? Math.round((collected / billed) * 100) : null,
+    };
+  },
+};
+
+/* ================= SEED (fake data, repeatable) ================= */
+function seed(on) {
+  let s = 20261128;
+  const rand = () => (s = (s * 48271) % 2147483647) / 2147483647;
+  const pick = (list) => list[Math.floor(rand() * list.length)];
+  const stamp = nowIso();
+  const rec = (o) => ({ id: uid(), createdAt: stamp, updatedAt: stamp, ...o });
+  const plans = [["Monthly", "membership", 4500, 30], ["Quarterly", "membership", 12000, 90], ["Yearly", "membership", 42000, 365], ["Personal Training (30 days)", "addon", 15000, 30]]
+    .map(([name, kind, priceCents, days]) => rec({ name, kind, priceCents, days, active: true }));
+  const settings = { gymName: "Iron Yard Gym", currency: "USD", taxBp: 500, dueDays: 7, nextInvoiceNo: 1 };
+  const db = { schemaVersion: CONFIG.schemaVersion, settings, members: [], plans, subscriptions: [], invoices: [], payments: [] };
+  const { first, last } = SAMPLE_NAMES;
+  const sales = [];
+  for (let n = 0; n < 64; n++) {
+    const name = `${pick(first)} ${pick(last)}`;
+    const joinDate = addDays(on, -Math.floor(rand() * 230));
+    const member = rec({ name, phone: `+1 555 01${pad(n)}`, email: `${name.toLowerCase().replace(" ", ".")}${n}@example.com`, joinDate });
+    db.members.push(member);
+    if (n % 21 === 20) continue; /* a few members have not bought a plan yet */
+    const r = rand();
+    const plan = plans[r < 0.7 ? 0 : r < 0.92 ? 1 : 2];
+    for (let start = joinDate; start <= on; start = addDays(start, plan.days)) {
+      sales.push({ member, plan, start });
+      if (rand() < 0.1) break;
+    }
+    if (rand() < 0.15) sales.push({ member, plan: plans[3], start: addDays(on, -Math.floor(rand() * Math.min(60, 1 + (parseDay(on) - parseDay(joinDate)) / 864e5))) });
+  }
+  const extras = [["Locker rental (3 months)", 3000], ["Replacement access card", 800], ["Day pass for a guest", 1200], ["Merchandise: gym towel", 1500]];
+  for (let n = 0; n < 10; n++) {
+    const member = db.members[n * 6];
+    const [description, priceCents] = extras[n % extras.length];
+    let start = addDays(on, -n * 8);
+    if (start < member.joinDate) start = member.joinDate;
+    sales.push({ member, start, manual: { description, priceCents } });
+  }
+  sales.sort((a, b) => a.start.localeCompare(b.start));
+  for (const { member, plan, start, manual } of sales) {
+    const sub = manual ? null : rec({ memberId: member.id, planId: plan.id, startDate: start, endDate: SERVICE.endDate(start, plan.days), cancelled: false });
+    if (sub) db.subscriptions.push(sub);
+    const discount = !manual && rand() < 0.1 ? 500 : 0;
+    const invoice = rec({
+      number: "INV-" + String(settings.nextInvoiceNo++).padStart(4, "0"), memberId: member.id, subscriptionId: sub ? sub.id : null, description: manual ? manual.description : plan.name,
+      source: manual ? "manual" : "sale", createdBy: pick(["Admin", "Front desk"]),
+      issueDate: start, dueDate: addDays(start, settings.dueDays), state: "issued", ...SERVICE.invoiceTotals(manual ? manual.priceCents : plan.priceCents, discount, settings.taxBp),
+    });
+    db.invoices.push(invoice);
+    const age = (parseDay(on) - parseDay(start)) / 864e5;
+    const r = rand();
+    if (r < (age < 10 ? 0.55 : 0.9)) addPay(invoice, invoice.totalCents);
+    else if (r < (age < 10 ? 0.65 : 0.95)) addPay(invoice, Math.round(invoice.totalCents / 2));
+  }
+  function addPay(invoice, amountCents) {
+    let paidOn = addDays(invoice.issueDate, Math.floor(rand() * 5));
+    if (paidOn > on) paidOn = on;
+    db.payments.push(rec({ invoiceId: invoice.id, amountCents, method: pick(["cash", "card", "card", "bank"]), paidOn, reference: "" }));
+  }
+  return db;
+}
+
+/* ================= SESSION ================= */
+/* demo only: choosing a role or a member here is not sign-in */
+const SESSION = { signedIn: false, role: "admin", memberId: null };
+const isSubscriber = () => SESSION.role === "subscriber";
+const can = (action) => SESSION.signedIn && CONFIG.permissions[SESSION.role].includes(action);
+
+/* ================= STORE (the only code that touches storage) ================= */
+const STORE = (() => {
+  const KEY = CONFIG.prefix + "db";
+  let db = null;
+  let persistent = true;
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+  const wait = () => new Promise((r) => setTimeout(r, CONFIG.delayMs));
+  const fail = (error, fieldErrors = {}) => ({ ok: false, error, fieldErrors });
+  const done = (data) => ({ ok: true, data });
+  function getPref(name) { try { return localStorage.getItem(CONFIG.prefix + name); } catch { return null; } }
+  function setPref(name, value) { try { localStorage.setItem(CONFIG.prefix + name, value); } catch { /* preference only */ } }
+  function save(next) {
+    if (!persistent) return true;
+    try { localStorage.setItem(KEY, JSON.stringify(next)); return true; } catch { return false; }
+  }
+  function init() {
+    let raw = null;
+    try { raw = localStorage.getItem(KEY); } catch { persistent = false; }
+    if (raw === null) { db = seed(today()); if (!save(db)) persistent = false; return done({ persistent }); }
+    try {
+      const stored = JSON.parse(raw);
+      const parsed = SERVICE.migrate(stored);
+      if (parsed.schemaVersion !== CONFIG.schemaVersion || !Array.isArray(parsed.invoices)) throw new Error("shape");
+      if (parsed !== stored && !save(parsed)) persistent = false;
+      db = parsed;
+      return done({ persistent });
+    } catch {
+      return fail("The saved data could not be read. It has not been changed.");
+    }
+  }
+  async function snapshot() { await wait(); return done(clone(isSubscriber() ? SERVICE.scopeToMember(db, SESSION.memberId) : db)); }
+  /* demo sign-in helper: who can be picked as a subscriber, those who owe money first */
+  function subscriberChoices() {
+    const owes = (m) => db.invoices.some((i) => i.memberId === m.id && SERVICE.balanceCents(i, db.payments) > 0);
+    return db.members.map((m) => ({ id: m.id, name: m.name, phone: m.phone, owes: owes(m) }))
+      .sort((a, b) => b.owes - a.owes || a.name.localeCompare(b.name));
+  }
+  /* every write: check permission → validate → change a copy → save → only then keep it */
+  async function write(permission, validation, change) {
+    await wait();
+    if (!can(permission)) return fail("Your role is not allowed to do this.");
+    if (!validation.ok) return validation;
+    const next = clone(db);
+    const outcome = change(next, validation.data);
+    if (outcome && outcome.ok === false) return outcome;
+    if (!save(next)) return fail("Could not save. Browser storage may be full or blocked.");
+    db = next;
+    return done(outcome);
+  }
+  const stamp = () => ({ id: uid(), createdAt: nowIso(), updatedAt: nowIso() });
+  const touch = (target, data) => Object.assign(target, data, { updatedAt: nowIso() });
+  const valid = { ok: true, data: null };
+
+  const saveMember = (input, id) => write("member.write", SCHEMAS.member(input), (d, data) => {
+    const digits = (p) => p.replace(/\D/g, "");
+    if (d.members.some((m) => m.id !== id && digits(m.phone) === digits(data.phone))) return fail("Please fix the highlighted fields.", { phone: "Another member already uses this phone number." });
+    if (!id) { const m = { ...stamp(), ...data }; d.members.push(m); return m; }
+    const m = byId(d.members, id);
+    return m ? touch(m, data) : fail("Member not found.");
+  });
+  const savePlan = (input, id) => write("plan.write", SCHEMAS.plan(input), (d, data) => {
+    if (d.plans.some((p) => p.id !== id && p.name.toLowerCase() === data.name.toLowerCase())) return fail("Please fix the highlighted fields.", { name: "A plan with this name already exists." });
+    if (!id) { const p = { ...stamp(), ...data }; d.plans.push(p); return p; }
+    const p = byId(d.plans, id);
+    if (!p) return fail("Plan not found.");
+    if (p.kind !== data.kind && d.subscriptions.some((s) => s.planId === id)) return fail("Please fix the highlighted fields.", { kind: "The type cannot change after the plan has been sold." });
+    return touch(p, data);
+  });
+  const sellPlan = (input) => write("sale.write", SCHEMAS.sale(input), (d, data) => {
+    const member = byId(d.members, data.memberId);
+    const plan = byId(d.plans, data.planId);
+    if (!member) return fail("Member not found.");
+    if (!plan || !plan.active) return fail("Please fix the highlighted fields.", { planId: "This plan is not available." });
+    if (data.discountCents > plan.priceCents) return fail("Please fix the highlighted fields.", { discount: "The discount cannot exceed the price." });
+    const endDate = SERVICE.endDate(data.startDate, plan.days);
+    if (plan.kind === "membership" && SERVICE.overlaps(SERVICE.membershipsOf(d, member.id), data.startDate, endDate)) {
+      return fail("Please fix the highlighted fields.", { startDate: "This overlaps a membership the member already has." });
+    }
+    const sub = { ...stamp(), memberId: member.id, planId: plan.id, startDate: data.startDate, endDate, cancelled: false };
+    const totals = SERVICE.invoiceTotals(plan.priceCents, data.discountCents, d.settings.taxBp);
+    const invoice = {
+      ...stamp(), number: "INV-" + String(d.settings.nextInvoiceNo++).padStart(4, "0"), memberId: member.id, subscriptionId: sub.id, description: plan.name,
+      issueDate: today(), dueDate: addDays(today(), d.settings.dueDays),
+      /* a fully discounted invoice is simply issued and counts as paid */
+      state: data.draft ? "draft" : "issued", source: "sale", createdBy: CONFIG.roles[SESSION.role], ...totals,
+    };
+    d.subscriptions.push(sub);
+    d.invoices.push(invoice);
+    return invoice;
+  });
+  const createInvoice = (input) => write("sale.write", SCHEMAS.manualInvoice(input), (d, data) => {
+    if (!byId(d.members, data.memberId)) return fail("Member not found.");
+    const invoice = {
+      ...stamp(), number: "INV-" + String(d.settings.nextInvoiceNo++).padStart(4, "0"), memberId: data.memberId, subscriptionId: null, description: data.description,
+      issueDate: today(), dueDate: data.dueDate, state: data.draft ? "draft" : "issued", source: "manual", createdBy: CONFIG.roles[SESSION.role],
+      ...SERVICE.invoiceTotals(data.amountCents, data.discountCents, data.taxable ? d.settings.taxBp : 0),
+    };
+    d.invoices.push(invoice);
+    return invoice;
+  });
+  /* simulated checkout: pays the full balance of the subscriber's own invoice; no money moves */
+  const payOnline = (invoiceId) => write("payment.self", valid, (d) => {
+    const i = byId(d.invoices, invoiceId);
+    if (!i || i.memberId !== SESSION.memberId || i.state !== "issued") return fail("This invoice cannot be paid.");
+    const amountCents = SERVICE.balanceCents(i, d.payments);
+    if (amountCents <= 0) return fail("This invoice has nothing left to pay.");
+    const p = { ...stamp(), invoiceId, amountCents, method: "online", paidOn: today(), reference: "DEMO-" + uid().slice(-8).toUpperCase() };
+    d.payments.push(p);
+    return p;
+  });
+  const issueInvoice = (id) => write("sale.write", valid, (d) => {
+    const i = byId(d.invoices, id);
+    if (!i || i.state !== "draft") return fail("Only a draft can be issued.");
+    return touch(i, { state: "issued", issueDate: today(), dueDate: SERVICE.issueDueDate(i.dueDate, today(), d.settings.dueDays) });
+  });
+  const voidInvoice = (id) => write("invoice.void", valid, (d) => {
+    const i = byId(d.invoices, id);
+    if (!i || i.state === "void") return fail("This invoice cannot be voided.");
+    if (d.payments.some((p) => p.invoiceId === id)) return fail("Reverse the payments before voiding this invoice.");
+    const sub = byId(d.subscriptions, i.subscriptionId);
+    if (sub) touch(sub, { cancelled: true });
+    return touch(i, { state: "void" });
+  });
+  const recordPayment = (input) => write("payment.record", SCHEMAS.payment(input), (d, data) => {
+    const i = byId(d.invoices, data.invoiceId);
+    if (!i || i.state !== "issued") return fail("Payments can only be recorded on an issued invoice.");
+    if (data.amountCents > SERVICE.balanceCents(i, d.payments)) return fail("Please fix the highlighted fields.", { amount: "The amount is more than the balance due." });
+    const p = { ...stamp(), ...data };
+    d.payments.push(p);
+    return p;
+  });
+  const reversePayment = (id) => write("payment.reverse", valid, (d) => {
+    const at = d.payments.findIndex((p) => p.id === id);
+    if (at < 0) return fail("Payment not found.");
+    return d.payments.splice(at, 1)[0];
+  });
+  const saveSettings = (input) => write("settings.write", SCHEMAS.settings(input), (d, data) => Object.assign(d.settings, data));
+  async function reset() {
+    await wait();
+    if (!can("data.reset")) return fail("Your role is not allowed to do this.");
+    const next = seed(today());
+    if (!save(next)) return fail("Could not save. Browser storage may be full or blocked.");
+    db = next;
+    return done(null);
+  }
+  /* used only by the recovery screen, when saved data cannot be read */
+  function discardCorrupt() { try { localStorage.removeItem(KEY); } catch { /* nothing to remove */ } }
+  return { init, snapshot, subscriberChoices, saveMember, savePlan, sellPlan, createInvoice, payOnline, issueInvoice, voidInvoice, recordPayment, reversePayment, saveSettings, reset, discardCorrupt, getPref, setPref };
+})();
+
+/* ================= UI ================= */
+let DB = null; /* read-only copy used for rendering */
+const money = (cents) => new Intl.NumberFormat(undefined, { style: "currency", currency: DB.settings.currency }).format(cents / 100);
+const ICONS = {
+  dashboard: "M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z",
+  members: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-4 3-7 7-7s7 3 7 7M16 4a4 4 0 0 1 0 7M18 14c3 1 4 4 4 7",
+  plans: "M4 4h10l6 6-10 10-6-6zM9 9h.01",
+  invoices: "M6 2h9l4 4v16H6zM9 10h7M9 14h7M9 18h4",
+  payments: "M2 5h20v14H2zM2 10h20M6 15h4",
+  settings: "M4 7h10M18 7h2M4 17h2M10 17h10M16 4v6M8 14v6",
+};
+const icon = (name) => html`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${ICONS[name]}"/></svg>`;
+const STATUS = {
+  active: ["ok", "Active"], upcoming: ["", "Upcoming"], expired: ["bad", "Expired"], none: ["", "No plan"],
+  paid: ["ok", "Paid"], unpaid: ["warn", "Unpaid"], partial: ["warn", "Partly paid"], overdue: ["bad", "Overdue"], draft: ["", "Draft"], void: ["", "Void"],
+};
+const badge = (key) => html`<span class="badge ${STATUS[key][0]}">${STATUS[key][1]}</span>`;
+const actionButton = (permission, label, action, id = "", cls = "") => can(permission) ? html`<button type="button" class="btn ${cls}" data-action="${action}" data-id="${id}">${label}</button>` : "";
+const pageHead = (title, description, action = "") => html`<div class="pagehead"><div><h1>${title}</h1><p class="sub">${description}</p></div><div class="no-print actions">${action}</div></div>`;
+const empty = (message, action = "") => html`<div class="empty"><p>${message}</p>${action}</div>`;
+const table = (headers, rows) => html`<div class="table-wrap"><table><thead><tr>${headers}</tr></thead><tbody>${rows}</tbody></table></div>`;
+const th = (label, cls = "") => html`<th scope="col" class="${cls}">${label}</th>`;
+const kpi = (label, value, note) => html`<div class="card kpi"><div class="label">${label}</div><div class="value num">${value}</div><small>${note}</small></div>`;
+const memberLink = (id) => html`<a href="#/members/${id}">${byId(DB.members, id).name}</a>`;
+const memberOptions = () => [["", "Choose a member…"], ...[...DB.members].sort((a, b) => a.name.localeCompare(b.name)).map((m) => [m.id, `${m.name} · ${m.phone}`])];
+const payButton = (i, cls = "") => SERVICE.balanceCents(i, DB.payments) > 0 ? actionButton("payment.self", "Pay now", "pay-online", i.id, `primary ${cls}`) : "";
+const invoiceLink = (i) => html`<a class="mono" href="#/invoices/${i.id}">${i.number}</a>`;
+
+function toast(message) {
+  const el = document.createElement("div");
+  el.className = "toast";
+  el.textContent = message;
+  document.getElementById("toasts").append(el);
+  setTimeout(() => el.remove(), 3500);
+}
+
+function field(name, label, value = "", { type = "text", options = null, attrs = "" } = {}) {
+  const control = options
+    ? html`<select id="f-${name}" name="${name}">${options.map(([v, l]) => html`<option value="${v}" ${String(v) === String(value) ? new Safe("selected") : ""}>${l}</option>`)}</select>`
+    : html`<input id="f-${name}" name="${name}" type="${type}" value="${value}" autocomplete="off" ${new Safe(attrs)}>`;
+  return html`<div class="field"><label for="f-${name}">${label}</label>${control}<span class="err" id="e-${name}"></span></div>`;
+}
+const checkbox = (name, label, checked) => html`<label class="check"><input type="checkbox" name="${name}" ${checked ? new Safe("checked") : ""}> ${label}</label>`;
+
+const dialog = document.getElementById("dialog");
+let dialogSubmit = null;
+function openDialog(title, body, submitLabel, onSubmit, danger = false) {
+  dialogSubmit = onSubmit;
+  dialog.innerHTML = html`<form novalidate data-form="dialog"><h2 id="dialogTitle">${title}</h2><p class="form-error" role="alert"></p>${body}
+    <div class="actions"><button type="button" class="btn" data-action="close">Cancel</button><button class="btn ${danger ? "danger" : "primary"}">${submitLabel}</button></div></form>`.s;
+  dialog.showModal();
+}
+const confirmDialog = (title, message, label, run) => openDialog(title, html`<p style="margin-bottom:16px">${message}</p>`, label, run, true);
+const formValues = (form) => Object.fromEntries([...form.elements].filter((el) => el.name).map((el) => [el.name, el.type === "checkbox" ? el.checked : el.value]));
+
+function showErrors(form, res) {
+  form.querySelector(".form-error").textContent = res.error;
+  let firstBad = null;
+  for (const el of form.elements) {
+    if (!el.name) continue;
+    const message = res.fieldErrors?.[el.name] || "";
+    const slot = form.querySelector(`#e-${el.name}`);
+    if (slot) slot.textContent = message;
+    el.setAttribute("aria-invalid", message ? "true" : "false");
+    if (slot) el.setAttribute("aria-describedby", slot.id);
+    if (message && !firstBad) firstBad = el;
+  }
+  firstBad?.focus();
+}
+
+/* ---------- forms ---------- */
+function memberForm(m) {
+  openDialog(m ? "Edit member" : "Add member", html`${field("name", "Full name", m?.name)}<div class="row">${field("phone", "Phone", m?.phone, { type: "tel" })}${field("email", "Email (optional)", m?.email, { type: "email" })}</div>${field("joinDate", "Join date", m?.joinDate || today(), { type: "date" })}`,
+    m ? "Save changes" : "Add member", async (values) => {
+      const res = await STORE.saveMember(values, m?.id);
+      return { res, message: m ? "Member saved" : "Member added", go: m ? null : `#/members/${res.data?.id}` };
+    });
+}
+function planForm(p) {
+  openDialog(p ? "Edit plan" : "Add plan", html`${field("name", "Plan name", p?.name)}<div class="row">${field("kind", "Type", p?.kind || "membership", { options: Object.entries(CONFIG.kinds) })}${field("price", "Price", p ? centsToInput(p.priceCents) : "", { attrs: 'inputmode="decimal"' })}${field("days", "Length in days", p?.days ?? 30, { attrs: 'inputmode="numeric"' })}</div>${checkbox("active", "Available for sale", p ? p.active : true)}<p class="sub" style="margin-bottom:12px">Price changes apply to new invoices only.</p>`,
+    p ? "Save changes" : "Add plan", async (values) => ({ res: await STORE.savePlan(values, p?.id), message: "Plan saved" }));
+}
+function saleForm(memberId) {
+  const plans = DB.plans.filter((p) => p.active);
+  openDialog("Sell a plan", html`${field("memberId", "Member", memberId || "", { options: memberOptions() })}
+    ${field("planId", "Plan", "", { options: [["", "Choose a plan…"], ...plans.map((p) => [p.id, `${p.name} · ${money(p.priceCents)}`])] })}
+    <div class="row">${field("startDate", "Start date", memberId ? SERVICE.nextStart(SERVICE.membershipsOf(DB, memberId), today()) : today(), { type: "date" })}${field("discount", "Discount amount (optional)", "", { attrs: 'inputmode="decimal"' })}</div>
+    ${checkbox("draft", "Save the invoice as a draft", false)}<div class="preview" id="salePreview" aria-live="polite">Choose a plan to see the total.</div>`,
+    "Create invoice", async (values) => {
+      const res = await STORE.sellPlan(values);
+      return { res, message: `Invoice ${res.data?.number} created`, go: `#/invoices/${res.data?.id}` };
+    });
+}
+function invoiceForm(memberId) {
+  openDialog("New manual invoice", html`${field("memberId", "Member", memberId || "", { options: memberOptions() })}
+    ${field("description", "Description", "", { attrs: 'maxlength="120" placeholder="e.g. Locker rental, November"' })}
+    <div class="row">${field("amount", "Amount before tax", "", { attrs: 'inputmode="decimal"' })}${field("discount", "Discount amount (optional)", "", { attrs: 'inputmode="decimal"' })}${field("dueDate", "Due date", addDays(today(), DB.settings.dueDays), { type: "date" })}</div>
+    ${checkbox("taxable", `Add tax (${DB.settings.taxBp / 100}%)`, true)}${checkbox("draft", "Save as a draft (the member cannot see it yet)", false)}
+    <div class="preview" id="invoicePreview" aria-live="polite">Enter an amount to see the total.</div>`,
+    "Create invoice", async (values) => {
+      const res = await STORE.createInvoice(values);
+      return { res, message: `Invoice ${res.data?.number} created`, go: `#/invoices/${res.data?.id}` };
+    });
+}
+function updateInvoicePreview(target) {
+  const box = target.form?.querySelector("#invoicePreview");
+  if (!box) return;
+  const v = formValues(target.form);
+  const amount = toCents(v.amount);
+  const discount = v.discount.trim() ? toCents(v.discount) : 0;
+  if (!amount || discount === null || discount > amount) { box.textContent = "Enter a valid amount and discount to see the total."; return; }
+  const t = SERVICE.invoiceTotals(amount, discount, v.taxable ? DB.settings.taxBp : 0);
+  box.textContent = `Total ${money(t.totalCents)} (includes tax ${money(t.taxCents)})`;
+}
+function payOnlineDialog(id) {
+  const i = byId(DB.invoices, id);
+  const balance = SERVICE.balanceCents(i, DB.payments);
+  openDialog(`Pay ${i.number}`, html`<p class="alert"><strong>Demo checkout.</strong> This is a simulation: no card details are collected and no money moves.</p>
+    <p class="preview">${i.description} · amount due <strong>${money(balance)}</strong></p>`,
+    `Simulate payment of ${money(balance)}`, async () => ({ res: await STORE.payOnline(id), message: "Demo payment recorded" }));
+}
+function updateSalePreview(target) {
+  const form = target.form;
+  const box = form?.querySelector("#salePreview");
+  if (!box) return;
+  if (target.name === "memberId" && target.value) form.elements.startDate.value = SERVICE.nextStart(SERVICE.membershipsOf(DB, target.value), today());
+  const v = formValues(form);
+  const plan = byId(DB.plans, v.planId);
+  const discount = v.discount.trim() ? toCents(v.discount) : 0;
+  if (!plan || !isDay(v.startDate) || discount === null || discount > plan.priceCents) { box.textContent = "Choose a plan, a start date and a valid discount to see the total."; return; }
+  const t = SERVICE.invoiceTotals(plan.priceCents, discount, DB.settings.taxBp);
+  box.textContent = `Total ${money(t.totalCents)} (includes tax ${money(t.taxCents)}) · covers ${formatDay(v.startDate)} to ${formatDay(SERVICE.endDate(v.startDate, plan.days))}`;
+}
+function paymentForm(invoiceId) {
+  const invoice = byId(DB.invoices, invoiceId);
+  const balance = SERVICE.balanceCents(invoice, DB.payments);
+  openDialog(`Record payment · ${invoice.number}`, html`<p class="preview">${byId(DB.members, invoice.memberId).name} owes <strong>${money(balance)}</strong></p>
+    <input type="hidden" name="invoiceId" value="${invoice.id}"><div class="row">${field("amount", "Amount", centsToInput(balance), { attrs: 'inputmode="decimal"' })}${field("method", "Method", "cash", { options: CONFIG.deskMethods.map((k) => [k, CONFIG.methods[k]]) })}</div>
+    <div class="row">${field("paidOn", "Payment date", today(), { type: "date" })}${field("reference", "Reference (optional)")}</div>`,
+    "Record payment", async (values) => ({ res: await STORE.recordPayment(values), message: "Payment recorded" }));
+}
+
+/* ================= VIEWS ================= */
+function chartTrend() {
+  const keys = SERVICE.monthKeys(today(), 6);
+  const values = keys.map((k) => SERVICE.revenueBetween(DB.payments, k + "-01", k + "-31"));
+  const max = Math.max(1, ...values);
+  const pts = values.map((v, i) => [30 + i * 60, 170 - (v / max) * 140, v, keys[i]]);
+  const line = pts.map((p) => `${p[0]},${p[1].toFixed(1)}`).join(" ");
+  return html`<svg class="chart" viewBox="0 0 360 200" role="img" aria-label="Revenue for the last six months: ${keys.map((k, i) => `${monthName(k)} ${money(values[i])}`).join(", ")}">
+    <line x1="10" y1="170" x2="350" y2="170" stroke="var(--border)"/><polygon points="30,170 ${line} 330,170" fill="var(--chart-1)" opacity=".15"/><polyline points="${line}" fill="none" stroke="var(--chart-1)" stroke-width="3"/>
+    ${pts.map(([x, y, v, k]) => html`<circle cx="${x}" cy="${y}" r="5" fill="var(--chart-1)"><title>${monthName(k)}: ${money(v)}</title></circle><text x="${x}" y="190" text-anchor="middle">${monthName(k)}</text><text x="${x}" y="${y - 11}" text-anchor="middle">${new Intl.NumberFormat(undefined, { notation: "compact" }).format(v / 100)}</text>`)}</svg>`;
+}
+function chartByPlan() {
+  const since = addDays(today(), -89);
+  const billed = DB.invoices.filter((i) => i.state === "issued" && i.issueDate >= since);
+  const planOf = (i) => i.subscriptionId ? byId(DB.subscriptions, i.subscriptionId).planId : null;
+  const rows = [...DB.plans, { id: null, name: "Manual invoices" }].map((p) => ({ name: p.name, value: sum(billed.filter((i) => planOf(i) === p.id), (i) => i.totalCents) }))
+    .filter((r) => r.value > 0).sort((a, b) => b.value - a.value);
+  if (!rows.length) return empty("No invoices in the last 90 days.");
+  const max = rows[0].value;
+  return html`<svg class="chart" viewBox="0 0 360 ${rows.length * 46}" role="img" aria-label="Billed by plan: ${rows.map((r) => `${r.name} ${money(r.value)}`).join(", ")}">
+    ${rows.map((r, n) => html`<text x="0" y="${n * 46 + 14}">${r.name} · ${money(r.value)}</text><rect x="0" y="${n * 46 + 21}" width="${(r.value / max) * 360}" height="16" rx="4" fill="var(--chart-2)"><title>${r.name}: ${money(r.value)}</title></rect>`)}</svg>`;
+}
+
+function viewDashboard() {
+  const m = SERVICE.metrics(DB, today());
+  const change = m.change === null ? "No revenue in the same days last month" : html`<span class="${m.change >= 0 ? "up" : "down"}">${m.change >= 0 ? "▲ Up" : "▼ Down"} ${Math.abs(m.change)}%</span> on same days last month`;
+  const recent = [...DB.payments].sort((a, b) => b.paidOn.localeCompare(a.paidOn)).slice(0, 6);
+  return html`${pageHead("Dashboard", `${DB.settings.gymName} · ${formatDay(today())}`, actionButton("sale.write", "Sell a plan", "sell", "", "primary"))}
+  <div class="kpis">${kpi("Revenue this month", money(m.revenue), change)}${kpi("Outstanding", money(m.outstanding), `${m.openCount} open invoices`)}${kpi("Overdue", money(m.overdueCents), `${m.overdue.length} invoices past due`)}
+    ${kpi("Active members", m.activeCount, `of ${DB.members.length} members`)}${kpi("Expiring in 7 days", m.expiring.length, "not yet renewed")}${kpi("Collection rate", m.collectionRate === null ? "–" : m.collectionRate + "%", "invoices from the last 90 days")}</div>
+  <div class="grid2"><section class="card"><h2>Revenue, last 6 months</h2>${chartTrend()}<p class="sub">Payments received. The current month is still in progress.</p></section>
+    <section class="card"><h2>Billed by plan, last 90 days</h2>${chartByPlan()}</section></div>
+  <div class="grid2"><section class="card"><h2>Overdue invoices</h2>${m.overdue.length ? table([th("Invoice"), th("Member"), th("Due"), th("Balance", "r")], m.overdue.slice(0, 6).map((i) => html`<tr><td>${invoiceLink(i)}</td><td>${memberLink(i.memberId)}</td><td>${formatDay(i.dueDate)}</td><td class="r">${money(SERVICE.balanceCents(i, DB.payments))}</td></tr>`)) : empty("Nothing is overdue.")}
+      ${m.overdue.length > 6 ? html`<p><a href="#/invoices?status=overdue">View all ${m.overdue.length} overdue</a></p>` : ""}</section>
+    <section class="card"><h2>Expiring soon</h2>${m.expiring.length ? table([th("Member"), th("Last day"), th("")], m.expiring.slice(0, 6).map((x) => html`<tr><td>${memberLink(x.member.id)}</td><td>${formatDay(x.end)}</td><td class="r">${actionButton("sale.write", "Renew", "sell", x.member.id, "small")}</td></tr>`)) : empty("No memberships end in the next 7 days.")}</section></div>
+  <section class="card"><h2>Recent payments</h2>${recent.length ? paymentTable(recent) : empty("No payments yet.")}</section>`;
+}
+
+function paymentTable(payments, reversible = false) {
+  const showMember = !isSubscriber();
+  return table([th("Date"), th("Invoice"), showMember ? th("Member") : "", th("Method"), th("Reference"), th("Amount", "r"), reversible && can("payment.reverse") ? th("") : ""],
+    payments.map((p) => { const i = byId(DB.invoices, p.invoiceId); return html`<tr><td>${formatDay(p.paidOn)}</td><td>${invoiceLink(i)}</td>${showMember ? html`<td>${memberLink(i.memberId)}</td>` : ""}<td>${CONFIG.methods[p.method]}</td><td>${p.reference || "–"}</td><td class="r">${money(p.amountCents)}</td>${reversible && can("payment.reverse") ? html`<td class="r no-print">${actionButton("payment.reverse", "Reverse", "reverse", p.id, "small danger")}</td>` : ""}</tr>`; }));
+}
+
+/* List screens: one definition each; search, filter, sort and page live in the hash query. */
+const LISTS = {
+  members: {
+    title: "Members", description: "Everyone registered at the gym.", search: "Search name, phone or email", noun: "members",
+    action: () => actionButton("member.write", "Add member", "member-new", "", "primary"),
+    statuses: ["active", "upcoming", "expired", "none"],
+    rows: () => DB.members.map((m) => { const status = SERVICE.memberStatus(DB, m.id, today()); const due = sum(DB.invoices.filter((i) => i.memberId === m.id), (i) => SERVICE.balanceCents(i, DB.payments)); return { m, status, due, haystack: `${m.name} ${m.phone} ${m.email}` }; }),
+    columns: [["name", "Name", (r) => r.m.name], ["phone", "Phone", (r) => r.m.phone], ["joined", "Joined", (r) => r.m.joinDate], ["status", "Status", (r) => r.status], ["due", "Balance", (r) => r.due, "r"]],
+    sort: "name", dir: "asc",
+    row: (r) => html`<tr><td>${memberLink(r.m.id)}</td><td>${r.m.phone}</td><td>${formatDay(r.m.joinDate)}</td><td>${badge(r.status)}</td><td class="r">${money(r.due)}</td></tr>`,
+  },
+  invoices: {
+    title: "Invoices", description: "Every invoice generated and what is still owed.", search: "Search number, member or item", noun: "invoices",
+    action: () => can("sale.write") ? html`${actionButton("sale.write", "Sell a plan", "sell")}${actionButton("sale.write", "New manual invoice", "invoice-new", "", "primary")}` : "",
+    statuses: ["unpaid", "partial", "overdue", "paid", "draft", "void"],
+    rows: () => DB.invoices.map((i) => { const name = byId(DB.members, i.memberId).name; return { i, name, status: SERVICE.invoiceStatus(i, DB.payments, today()), balance: SERVICE.balanceCents(i, DB.payments), haystack: `${i.number} ${name} ${i.description}` }; }),
+    sources: true,
+    columns: [["number", "Invoice", (r) => r.i.number], ["member", "Member", (r) => r.name], ["source", "Type", (r) => r.i.source], ["issued", "Issued", (r) => r.i.issueDate], ["due", "Due", (r) => r.i.dueDate], ["status", "Status", (r) => r.status], ["total", "Total", (r) => r.i.totalCents, "r"], ["balance", "Balance", (r) => r.balance, "r"]],
+    sort: "number", dir: "desc",
+    row: (r) => html`<tr><td>${invoiceLink(r.i)}</td><td>${memberLink(r.i.memberId)}</td><td>${CONFIG.sources[r.i.source]}</td><td>${formatDay(r.i.issueDate)}</td><td>${formatDay(r.i.dueDate)}</td><td>${badge(r.status)}</td><td class="r">${money(r.i.totalCents)}</td><td class="r">${money(r.balance)}</td></tr>`,
+  },
+  myInvoices: {
+    title: "My invoices", description: "Your invoices and what is still due.", search: "Search number or item", noun: "invoices",
+    action: () => "",
+    summary: () => myBalance(),
+    statuses: ["unpaid", "partial", "overdue", "paid", "void"],
+    rows: () => DB.invoices.map((i) => ({ i, status: SERVICE.invoiceStatus(i, DB.payments, today()), balance: SERVICE.balanceCents(i, DB.payments), haystack: `${i.number} ${i.description}` })),
+    columns: [["number", "Invoice", (r) => r.i.number], ["item", "Item", (r) => r.i.description], ["issued", "Issued", (r) => r.i.issueDate], ["due", "Due", (r) => r.i.dueDate], ["status", "Status", (r) => r.status], ["total", "Total", (r) => r.i.totalCents, "r"], ["balance", "Balance", (r) => r.balance, "r"], ["pay", "Payment", (r) => r.balance, "r"]],
+    sort: "number", dir: "desc",
+    row: (r) => html`<tr><td>${invoiceLink(r.i)}</td><td>${r.i.description}</td><td>${formatDay(r.i.issueDate)}</td><td>${formatDay(r.i.dueDate)}</td><td>${badge(r.status)}</td><td class="r">${money(r.i.totalCents)}</td><td class="r">${money(r.balance)}</td><td class="r">${payButton(r.i, "small")}</td></tr>`,
+  },
+};
+const listKey = (page) => page === "invoices" && isSubscriber() ? "myInvoices" : page;
+function listResults(name, query) {
+  const def = LISTS[name];
+  const q = (query.get("q") || "").trim().toLowerCase();
+  const status = query.get("status") || "";
+  const source = def.sources ? query.get("source") || "" : "";
+  const sortKey = query.get("sort") || def.sort;
+  const dir = query.get("dir") || def.dir;
+  const getter = (def.columns.find((c) => c[0] === sortKey) || def.columns[0])[2];
+  const rows = def.rows().filter((r) => (!q || r.haystack.toLowerCase().includes(q)) && (!status || r.status === status) && (!source || r.i.source === source))
+    .sort((a, b) => { const x = getter(a), y = getter(b); return (typeof x === "number" ? x - y : x.localeCompare(y)) * (dir === "asc" ? 1 : -1); });
+  if (!rows.length) return q || status || source ? empty(`No ${def.noun} match these filters.`, html`<button type="button" class="btn" data-action="clear">Clear filters</button>`) : empty(`No ${def.noun} yet.`, def.action());
+  const pages = Math.ceil(rows.length / CONFIG.pageSize);
+  const page = Math.min(pages, Math.max(1, parseInt(query.get("page"), 10) || 1));
+  const headers = def.columns.map(([key, label, , cls]) => html`<th scope="col" class="${cls || ""}" aria-sort="${key === sortKey ? (dir === "asc" ? "ascending" : "descending") : "none"}"><button type="button" data-action="sort" data-id="${key}">${label} ${key === sortKey ? (dir === "asc" ? "▲" : "▼") : ""}</button></th>`);
+  return html`${table(headers, rows.slice((page - 1) * CONFIG.pageSize, page * CONFIG.pageSize).map(def.row))}
+    <div class="pager"><span class="sub">${rows.length} ${def.noun} · page ${page} of ${pages}</span><span class="actions"><button type="button" class="btn small" data-action="page" data-id="${page - 1}" ${page === 1 ? new Safe("disabled") : ""}>Previous</button><button type="button" class="btn small" data-action="page" data-id="${page + 1}" ${page === pages ? new Safe("disabled") : ""}>Next</button></span></div>`;
+}
+function viewList(name, query) {
+  const def = LISTS[name];
+  return html`${pageHead(def.title, def.description, def.action())}${def.summary ? def.summary() : ""}<section class="card"><div class="filters">
+    <input type="search" data-filter="q" aria-label="${def.search}" placeholder="${def.search}" value="${query.get("q") || ""}">
+    <select data-filter="status" aria-label="Filter by status"><option value="">All statuses</option>${def.statuses.map((s) => html`<option value="${s}" ${query.get("status") === s ? new Safe("selected") : ""}>${STATUS[s][1]}</option>`)}</select>
+    ${def.sources ? html`<select data-filter="source" aria-label="Filter by invoice type"><option value="">All types</option>${Object.entries(CONFIG.sources).map(([k, v]) => html`<option value="${k}" ${query.get("source") === k ? new Safe("selected") : ""}>${v}</option>`)}</select>` : ""}
+    </div><div id="results">${listResults(name, query)}</div></section>`;
+}
+
+function viewMember(id) {
+  const m = byId(DB.members, id);
+  if (!m) return notFound("That member does not exist.", "#/members");
+  const subs = DB.subscriptions.filter((s) => s.memberId === id).sort((a, b) => b.startDate.localeCompare(a.startDate));
+  const invoices = DB.invoices.filter((i) => i.memberId === id).sort((a, b) => b.number.localeCompare(a.number));
+  return html`${pageHead(m.name, "Member profile", [actionButton("member.write", "Edit", "member-edit", id), actionButton("sale.write", "New manual invoice", "invoice-new", id), actionButton("sale.write", "Sell a plan", "sell", id, "primary")])}
+  <div class="grid2"><section class="card"><h2>Details</h2><dl><dt>Status</dt><dd>${badge(SERVICE.memberStatus(DB, id, today()))}</dd><dt>Phone</dt><dd>${m.phone}</dd><dt>Email</dt><dd>${m.email || "–"}</dd><dt>Joined</dt><dd>${formatDay(m.joinDate)}</dd><dt>Balance due</dt><dd>${money(sum(invoices, (i) => SERVICE.balanceCents(i, DB.payments)))}</dd></dl></section>
+  <section class="card"><h2>Plans</h2>${subs.length ? table([th("Plan"), th("From"), th("To"), th("")], subs.map((s) => html`<tr><td>${byId(DB.plans, s.planId).name}</td><td>${formatDay(s.startDate)}</td><td>${formatDay(s.endDate)}</td><td>${s.cancelled ? html`<span class="badge">Cancelled</span>` : s.endDate < today() ? html`<span class="badge">Ended</span>` : s.startDate > today() ? badge("upcoming") : badge("active")}</td></tr>`)) : empty("No plans yet.", actionButton("sale.write", "Sell a plan", "sell", id))}</section></div>
+  <section class="card"><h2>Invoices</h2>${invoices.length ? table([th("Invoice"), th("Item"), th("Issued"), th("Status"), th("Total", "r"), th("Balance", "r")], invoices.map((i) => html`<tr><td>${invoiceLink(i)}</td><td>${i.description}</td><td>${formatDay(i.issueDate)}</td><td>${badge(SERVICE.invoiceStatus(i, DB.payments, today()))}</td><td class="r">${money(i.totalCents)}</td><td class="r">${money(SERVICE.balanceCents(i, DB.payments))}</td></tr>`)) : empty("No invoices yet.")}</section>`;
+}
+
+function viewInvoice(id) {
+  const i = byId(DB.invoices, id);
+  if (!i) return notFound(isSubscriber() ? "That invoice is not available on your account." : "That invoice does not exist.", "#/invoices");
+  const m = byId(DB.members, i.memberId);
+  const sub = i.subscriptionId ? byId(DB.subscriptions, i.subscriptionId) : null;
+  const status = SERVICE.invoiceStatus(i, DB.payments, today());
+  const payments = DB.payments.filter((p) => p.invoiceId === id).sort((a, b) => a.paidOn.localeCompare(b.paidOn));
+  const balance = SERVICE.balanceCents(i, DB.payments);
+  const line = (label, value, cls = "") => html`<div class="${cls}"><span>${label}</span><span class="num">${value}</span></div>`;
+  return html`${pageHead(i.number, DB.settings.gymName, [
+    html`<button type="button" class="btn" data-action="print">Print</button>`,
+    i.state !== "void" ? actionButton("invoice.void", "Void", "void", id, "danger") : "",
+    i.state === "draft" ? actionButton("sale.write", "Issue invoice", "issue", id, "primary") : "",
+    balance > 0 ? actionButton("payment.record", "Record payment", "pay", id, "primary") : "",
+    payButton(i)])}
+  <div class="stack"><section class="card"><dl><dt>Billed to</dt><dd>${isSubscriber() ? m.name : memberLink(m.id)} · ${m.phone}</dd>${isSubscriber() ? "" : html`<dt>Type</dt><dd>${CONFIG.sources[i.source]}${i.createdBy ? ` · created by ${i.createdBy}` : ""}</dd>`}<dt>Status</dt><dd>${badge(status)}</dd><dt>Issued</dt><dd>${i.state === "draft" ? "Not yet issued" : formatDay(i.issueDate)}</dd><dt>Due</dt><dd>${i.state === "draft" ? "–" : formatDay(i.dueDate)}</dd></dl>
+    <div style="margin-top:14px">${table([th("Item"), th("Period"), th("Amount", "r")], html`<tr><td>${i.description}</td><td>${sub ? `${formatDay(sub.startDate)} – ${formatDay(sub.endDate)}` : "–"}</td><td class="r">${money(i.subtotalCents)}</td></tr>`)}</div>
+    <div class="totals">${line("Subtotal", money(i.subtotalCents))}${line("Discount", "−" + money(i.discountCents))}${line(`Tax (${i.taxBp / 100}%)`, money(i.taxCents))}${line("Total", money(i.totalCents), "grand")}${line("Paid", money(SERVICE.paidCents(id, DB.payments)))}${line("Balance due", money(balance), "grand")}</div></section>
+  <section class="card"><h2>Payments</h2>${payments.length ? paymentTable(payments, true) : empty("No payments recorded.")}</section></div>`;
+}
+
+function viewPlans() {
+  return html`${pageHead("Plans", "What members can buy.", actionButton("plan.write", "Add plan", "plan-new", "", "primary"))}<section class="card">
+    ${table([th("Plan"), th("Type"), th("Length"), th("Price", "r"), th("Active now", "r"), th("Availability"), th("")], DB.plans.map((p) => html`<tr><td>${p.name}</td><td>${CONFIG.kinds[p.kind]}</td><td>${p.days} days</td><td class="r">${money(p.priceCents)}</td><td class="r">${DB.subscriptions.filter((s) => s.planId === p.id && !s.cancelled && s.startDate <= today() && s.endDate >= today()).length}</td><td>${p.active ? html`<span class="badge ok">On sale</span>` : html`<span class="badge">Retired</span>`}</td><td class="r">${actionButton("plan.write", "Edit", "plan-edit", p.id, "small")}</td></tr>`))}</section>`;
+}
+function viewPayments() {
+  const all = [...DB.payments].sort((a, b) => b.paidOn.localeCompare(a.paidOn) || b.createdAt.localeCompare(a.createdAt));
+  const from = today().slice(0, 8) + "01";
+  const month = all.filter((p) => p.paidOn >= from);
+  return html`${pageHead("Payments", "Money received. Record new payments from an invoice.")}
+    <div class="kpis">${Object.entries(CONFIG.methods).map(([key, label]) => kpi(label, money(sum(month.filter((p) => p.method === key), (p) => p.amountCents)), "this month"))}</div>
+    <section class="card"><h2>Latest 50 payments</h2>${all.length ? paymentTable(all.slice(0, 50), true) : empty("No payments yet.")}</section>`;
+}
+function viewMyPayments() {
+  const all = [...DB.payments].sort((a, b) => b.paidOn.localeCompare(a.paidOn) || b.createdAt.localeCompare(a.createdAt));
+  return html`${pageHead("My payments", "Payments received for your invoices.")}<section class="card">${all.length ? paymentTable(all) : empty("No payments yet.")}</section>`;
+}
+function myBalance() {
+  const open = DB.invoices.filter((i) => SERVICE.balanceCents(i, DB.payments) > 0);
+  const overdue = open.filter((i) => i.dueDate < today());
+  const due = (list) => money(sum(list, (i) => SERVICE.balanceCents(i, DB.payments)));
+  return html`<div class="kpis">${kpi("Balance due", due(open), `${open.length} open invoices`)}${kpi("Overdue", due(overdue), `${overdue.length} invoices past due`)}${kpi("Paid to date", money(sum(DB.payments, (p) => p.amountCents)), `${DB.payments.length} payments`)}</div>`;
+}
+function viewSettings() {
+  const s = DB.settings;
+  const locked = can("settings.write") ? "" : new Safe("disabled");
+  return html`${pageHead("Settings", "Gym details and billing defaults.")}<div class="grid2"><section class="card"><form novalidate data-form="settings"><h2>Billing</h2><p class="form-error" role="alert"></p><fieldset ${locked} style="border:0">
+    ${field("gymName", "Gym name", s.gymName)}<div class="row">${field("currency", "Currency", s.currency, { options: CONFIG.currencies.map((c) => [c, c]) })}${field("tax", "Tax %", String(s.taxBp / 100), { attrs: 'inputmode="decimal"' })}${field("dueDays", "Days until due", s.dueDays, { attrs: 'inputmode="numeric"' })}</div>
+    <p class="sub" style="margin-bottom:12px">Changing currency changes only the symbol; amounts are not converted. Tax applies to new invoices.</p><button class="btn primary">Save settings</button></fieldset>${can("settings.write") ? "" : html`<p class="sub">Only an Admin can change settings.</p>`}</form></section>
+    <section class="card"><h2>Demo data</h2><p style="margin-bottom:12px">All data is fake and saved only in this browser. Resetting replaces everything with fresh sample data.</p>${actionButton("data.reset", "Reset demo data", "reset", "", "danger") || html`<p class="sub">Only an Admin can reset data.</p>`}<p style="margin-top:14px"><a href="#/__tests">Run self-tests</a></p></section></div>`;
+}
+const notFound = (message, back) => html`<section class="card">${empty(message, html`<p><a class="btn" href="${back}">Go back</a></p>`)}</section>`;
+
+/* Simulated sign-in. The two fields deliberately have no name attribute, so their values are never read, checked or saved. */
+const LOGO = html`<div class="logo"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M2 12h20M6 6v12M18 6v12M3 9v6M21 9v6"/></svg>GymBill</div>`;
+function viewLogin() {
+  return html`<main class="login"><section class="card">${LOGO}<span class="proto">Prototype</span><h1>Sign in</h1>
+    <p class="sub" id="loginNote" style="margin:6px 0 16px">Simulated login: any email and password work, even blank ones. Nothing you type is checked or saved. Do not enter a real password.</p>
+    <form novalidate data-form="login" aria-describedby="loginNote">
+      <div class="field"><label for="login-email">Email</label><input id="login-email" type="email" placeholder="anything@example.com" autocomplete="off"></div>
+      <div class="field"><label for="login-password">Password</label><input id="login-password" type="password" placeholder="Any made-up value" autocomplete="off"></div>
+      <button class="btn primary">Sign in</button></form></section></main>`;
+}
+
+/* ================= TESTS (pure functions only; never touch saved data) ================= */
+function runTests() {
+  const results = [];
+  const test = (name, fn) => { try { fn(); results.push([true, name]); } catch (e) { results.push([false, `${name}: ${e.message}`]); } };
+  const eq = (a, b) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`expected ${JSON.stringify(b)}, got ${JSON.stringify(a)}`); };
+  const inv = { id: "i", state: "issued", totalCents: 1000, dueDate: "2026-03-10" };
+  const pay = (amountCents) => [{ invoiceId: "i", amountCents }];
+  const sub = (startDate, endDate) => ({ startDate, endDate });
+  test("html escapes user text", () => eq(html`<b>${'<script>"x"'}</b>`.s, "<b>&lt;script&gt;&quot;x&quot;</b>"));
+  test("toCents parses money exactly", () => eq([toCents("49.90"), toCents("0.1"), toCents("5"), toCents("1.234"), toCents("-1"), toCents("abc")], [4990, 10, 500, null, null, null]));
+  test("tax applies after discount and rounds", () => eq(SERVICE.invoiceTotals(4500, 500, 825), { subtotalCents: 4500, discountCents: 500, taxBp: 825, taxCents: 330, totalCents: 4330 }));
+  test("30-day plan ends on day 30", () => eq(SERVICE.endDate("2026-01-01", 30), "2026-01-30"));
+  test("invoice status: unpaid, partial, overdue, paid", () => eq([SERVICE.invoiceStatus(inv, [], "2026-03-10"), SERVICE.invoiceStatus(inv, pay(1), "2026-03-10"), SERVICE.invoiceStatus(inv, pay(1), "2026-03-11"), SERVICE.invoiceStatus(inv, pay(1000), "2026-04-01")], ["unpaid", "partial", "overdue", "paid"]));
+  test("draft and void invoices have no balance", () => eq([SERVICE.balanceCents({ ...inv, state: "draft" }, []), SERVICE.balanceCents({ ...inv, state: "void" }, [])], [0, 0]));
+  test("cover follows back-to-back renewals", () => eq(SERVICE.coverEnd([sub("2026-02-01", "2026-02-28"), sub("2026-01-01", "2026-01-31")], "2026-01-15"), "2026-02-28"));
+  test("cover stops at a gap", () => eq(SERVICE.coverEnd([sub("2026-01-01", "2026-01-31"), sub("2026-02-05", "2026-02-28")], "2026-01-15"), "2026-01-31"));
+  test("overlap includes shared edge days", () => eq([SERVICE.overlaps([sub("2026-01-01", "2026-01-31")], "2026-01-31", "2026-02-10"), SERVICE.overlaps([sub("2026-01-01", "2026-01-31")], "2026-02-01", "2026-02-10")], [true, false]));
+  test("renewal starts after current cover", () => eq([SERVICE.nextStart([sub("2026-01-01", "2026-01-31")], "2026-01-15"), SERVICE.nextStart([], "2026-01-15")], ["2026-02-01", "2026-01-15"]));
+  test("previous period is capped at month end", () => eq(SERVICE.previousPeriod("2026-03-31"), { from: "2026-02-01", to: "2026-02-28" }));
+  test("change percent handles zero", () => eq([SERVICE.changePercent(150, 100), SERVICE.changePercent(5, 0)], [50, null]));
+  test("month keys cross a year", () => eq(SERVICE.monthKeys("2026-01-15", 3), ["2025-11", "2025-12", "2026-01"]));
+  test("member rules", () => eq([SCHEMAS.member({ name: "A", phone: "+1 555 0100", email: "", joinDate: "2026-01-01" }).ok, Object.keys(SCHEMAS.member({ name: " ", phone: "x", email: "bad", joinDate: "2026-02-30" }).fieldErrors).sort()], [true, ["email", "joinDate", "name", "phone"]]));
+  test("plan rules", () => eq(Object.keys(SCHEMAS.plan({ name: "P", kind: "membership", price: "0", days: "1.5" }).fieldErrors).sort(), ["days", "price"]));
+  test("sale rules", () => eq(Object.keys(SCHEMAS.sale({ memberId: "", planId: "", startDate: "", discount: "x" }).fieldErrors).sort(), ["discount", "memberId", "planId", "startDate"]));
+  test("payment rejects zero and future dates", () => eq(Object.keys(SCHEMAS.payment({ amount: "0", method: "cash", paidOn: addDays(today(), 1) }).fieldErrors).sort(), ["amount", "paidOn"]));
+  test("settings tax is basis points, up to 100%", () => eq([SCHEMAS.settings({ gymName: "G", currency: "USD", tax: "8.25", dueDays: "7" }).data.taxBp, SCHEMAS.settings({ gymName: "G", currency: "USD", tax: "101", dueDays: "7" }).ok], [825, false]));
+  test("seed is consistent: unique numbers, no overpayment, no overlaps", () => {
+    const d = seed("2026-06-15");
+    eq(new Set(d.invoices.map((i) => i.number)).size, d.invoices.length);
+    eq(d.invoices.every((i) => SERVICE.paidCents(i.id, d.payments) <= i.totalCents), true);
+    eq(d.members.every((m) => { const s = SERVICE.membershipsOf(d, m.id); return s.every((a) => !SERVICE.overlaps(s.filter((b) => b !== a), a.startDate, a.endDate)); }), true);
+    eq(SERVICE.metrics(d, "2026-06-15").outstanding, sum(d.invoices, (i) => i.totalCents) - sum(d.payments, (p) => p.amountCents));
+  });
+  test("manual invoice rules", () => eq([SCHEMAS.manualInvoice({ memberId: "m", description: "Locker", amount: "30", dueDate: today(), taxable: true }).ok, Object.keys(SCHEMAS.manualInvoice({ memberId: "", description: " ", amount: "0", discount: "x", dueDate: addDays(today(), -1) }).fieldErrors).sort()], [true, ["amount", "description", "discount", "dueDate", "memberId"]]));
+  test("manual discount cannot exceed amount", () => eq(Object.keys(SCHEMAS.manualInvoice({ memberId: "m", description: "x", amount: "5", discount: "6", dueDate: today() }).fieldErrors), ["discount"]));
+  test("desk cannot record an online demo payment", () => eq(Object.keys(SCHEMAS.payment({ amount: "1", method: "online", paidOn: today() }).fieldErrors), ["method"]));
+  test("subscriber sees only own issued records", () => {
+    const d = seed("2026-06-15");
+    const id = d.invoices[0].memberId;
+    d.invoices.push({ ...d.invoices[0], id: "draft-1", state: "draft" });
+    const mine = SERVICE.scopeToMember(d, id);
+    eq([mine.members.map((m) => m.id), mine.invoices.every((i) => i.memberId === id && i.state !== "draft"), mine.payments.every((p) => byId(mine.invoices, p.invoiceId) !== undefined), mine.subscriptions.every((s) => s.memberId === id), "nextInvoiceNo" in mine.settings], [[id], true, true, true, false]);
+    eq(mine.invoices.length, d.invoices.filter((i) => i.memberId === id && i.state !== "draft").length);
+  });
+  test("subscriber scope with no member is empty", () => { const x = SERVICE.scopeToMember(seed("2026-06-15"), null); eq([x.members.length, x.invoices.length, x.payments.length], [0, 0, 0]); });
+  test("issuing a draft keeps a future due date", () => eq([SERVICE.issueDueDate("2026-03-20", "2026-03-10", 7), SERVICE.issueDueDate("2026-03-01", "2026-03-10", 7)], ["2026-03-20", "2026-03-17"]));
+  test("v1 data migrates without losing records", () => {
+    const old = { schemaVersion: 1, invoices: [{ id: "a", subscriptionId: "s" }], payments: [{ id: "p" }] };
+    eq(SERVICE.migrate(old), { schemaVersion: 3, invoices: [{ id: "a", subscriptionId: "s", source: "sale", createdBy: "" }], payments: [{ id: "p" }], members: [] });
+  });
+  test("saved sample members get Somali names; others are unchanged", () => {
+    const sample = { id: "1", name: "Alex Stone", email: "alex.stone7@example.com" };
+    const edited = { id: "2", name: "Alex Stone", email: "alex@gym.test" };
+    const added = { id: "3", name: "Mia Walsh", email: "" };
+    eq(SERVICE.migrate({ schemaVersion: 2, invoices: [], members: [sample, edited, added] }).members, [{ id: "1", name: "Abdirahman Hassan", email: "abdirahman.hassan7@example.com" }, edited, added]);
+  });
+  test("seed includes manual invoices without a plan", () => eq(seed("2026-06-15").invoices.filter((i) => i.source === "manual" && i.subscriptionId === null).length, 10));
+  return results;
+}
+function viewTests() {
+  const results = runTests();
+  const failed = results.filter((r) => !r[0]).length;
+  return html`${pageHead("Self-tests", `${results.length - failed} passed, ${failed} failed`)}<section class="card">${table([th("Result"), th("Test")], results.map(([ok, name]) => html`<tr><td><span class="badge ${ok ? "ok" : "bad"}">${ok ? "Passed" : "Failed"}</span></td><td>${name}</td></tr>`))}</section>`;
+}
+
+/* ================= ROUTER ================= */
+const app = document.getElementById("app");
+let persistent = true;
+function route() {
+  const [path, queryString = ""] = location.hash.replace(/^#\/?/, "").split("?");
+  const [page = "dashboard", id] = path.split("/");
+  return { page: page || "dashboard", id, query: new URLSearchParams(queryString) };
+}
+/* subscribers get their own screens only; everything else shows no data */
+function viewForSubscriber({ page, id, query }) {
+  if (page === "__tests") return viewTests();
+  if (!DB.members.length) return html`<section class="card">${empty("There are no members to view.")}</section>`;
+  if (page === "invoices") return id ? viewInvoice(id) : viewList("myInvoices", query);
+  if (page === "payments") return viewMyPayments();
+  return notFound("You do not have access to this page.", "#/invoices");
+}
+function viewFor({ page, id, query }) {
+  if (isSubscriber()) return viewForSubscriber({ page, id, query });
+  if (page === "dashboard") return viewDashboard();
+  if (page === "members") return id ? viewMember(id) : viewList("members", query);
+  if (page === "invoices") return id ? viewInvoice(id) : viewList("invoices", query);
+  if (page === "plans") return viewPlans();
+  if (page === "payments") return viewPayments();
+  if (page === "settings") return viewSettings();
+  if (page === "__tests") return viewTests();
+  return notFound("That page does not exist.", "#/dashboard");
+}
+function render() {
+  if (!SESSION.signedIn) {
+    app.innerHTML = viewLogin().s;
+    document.title = "Sign in · GymBill";
+    return;
+  }
+  const r = route();
+  const shellClass = document.querySelector(".shell.collapsed") ? "shell collapsed" : "shell";
+  let body;
+  try { body = viewFor(r); }
+  catch (e) { console.error(e); body = html`<section class="card">${empty("This page could not be shown.", html`<button type="button" class="btn" data-action="retry">Try again</button>`)}</section>`; }
+  const nav = isSubscriber() ? CONFIG.subscriberNav : CONFIG.nav;
+  const label = (nav.find((n) => n[0] === r.page) || [0, "GymBill"])[1];
+  const dark = document.documentElement.dataset.theme === "dark";
+  app.innerHTML = html`<div class="${shellClass}"><nav class="side" aria-label="Main">
+    ${LOGO}
+    ${nav.map(([key, text]) => html`<a class="nav" href="#/${key}" ${r.page === key ? new Safe('aria-current="page"') : ""}>${icon(key)}${text}</a>`)}
+    <div class="who"><strong>${isSubscriber() ? DB.members[0]?.name || "No member" : "Demo user"}</strong><div class="sub">${CONFIG.roles[SESSION.role]}</div></div></nav>
+    <div class="scrim" data-action="menu"></div>
+    <div><header class="top"><button type="button" class="btn menu-btn" data-action="menu" aria-label="Toggle menu">☰</button><span class="crumb">${label}</span><span class="proto" title="Fake data, demo sign-in">Prototype</span>
+    <select data-role aria-label="Demo role: no real security" title="Prototype: demo sign-in, no real security">${Object.entries(CONFIG.roles).map(([k, v]) => html`<option value="${k}" ${k === SESSION.role ? new Safe("selected") : ""}>Demo: ${v}</option>`)}</select>
+    ${isSubscriber() ? html`<select data-member aria-label="Demo subscriber: view as this member" style="min-width:0;flex:0 1 220px">${STORE.subscriberChoices().map((m) => html`<option value="${m.id}" ${m.id === SESSION.memberId ? new Safe("selected") : ""}>${m.name} · ${m.phone}${m.owes ? " (owes)" : ""}</option>`)}</select>` : ""}
+    <button type="button" class="btn" data-action="theme">${dark ? "Light" : "Dark"} mode</button><button type="button" class="btn" data-action="sign-out">Sign out</button></header>
+    <main id="main" tabindex="-1">${persistent ? "" : html`<div class="alert" role="alert">This browser is blocking storage, so changes will be lost when you close or reload the page.</div>`}${body}</main></div></div>`.s;
+  document.title = `${label} · GymBill`;
+}
+async function refresh() {
+  const res = await STORE.snapshot();
+  DB = res.data;
+  render();
+}
+/* update filters without rebuilding the page, so the search box keeps focus */
+function setQuery(changes) {
+  const r = route();
+  for (const [key, value] of Object.entries(changes)) value ? r.query.set(key, value) : r.query.delete(key);
+  const q = r.query.toString();
+  history.replaceState(null, "", `#/${r.page}${q ? "?" + q : ""}`);
+  document.getElementById("results").innerHTML = listResults(listKey(r.page), r.query).s;
+}
+
+/* ================= APP ================= */
+function applyTheme(theme) { document.documentElement.dataset.theme = theme; STORE.setPref("theme", theme); }
+async function afterWrite(res, message) {
+  if (!res.ok) { toast(res.error); return; }
+  await refresh();
+  toast(message);
+}
+/* signing in always opens the Admin dashboard; the demo role menu changes the view from there */
+async function signIn() {
+  SESSION.signedIn = true;
+  SESSION.role = "admin";
+  STORE.setPref("signedIn", "yes");
+  STORE.setPref("role", SESSION.role);
+  history.replaceState(null, "", "#/dashboard");
+  await refresh();
+  document.getElementById("main").focus();
+}
+async function signOut() {
+  if (dialog.open) dialog.close();
+  dialog.innerHTML = "";
+  SESSION.signedIn = false;
+  STORE.setPref("signedIn", "no");
+  document.getElementById("toasts").textContent = "";
+  history.replaceState(null, "", "#/login");
+  await refresh();
+  document.getElementById("login-email").focus();
+}
+const ACTIONS = {
+  "sign-out": () => signOut(),
+  close: () => dialog.close(),
+  retry: () => refresh(),
+  print: () => window.print(),
+  theme: () => { applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"); render(); },
+  menu: () => { const shell = document.querySelector(".shell"); shell.classList.toggle(matchMedia("(max-width:760px)").matches ? "open" : "collapsed"); },
+  sell: (id) => saleForm(id),
+  pay: (id) => paymentForm(id),
+  "invoice-new": (id) => invoiceForm(id),
+  "pay-online": (id) => payOnlineDialog(id),
+  "member-new": () => memberForm(null),
+  "member-edit": (id) => memberForm(byId(DB.members, id)),
+  "plan-new": () => planForm(null),
+  "plan-edit": (id) => planForm(byId(DB.plans, id)),
+  issue: async (id) => afterWrite(await STORE.issueInvoice(id), "Invoice issued"),
+  void: (id) => confirmDialog("Void this invoice?", "The invoice stays on record as void and the plan it sold is cancelled. This cannot be undone.", "Void invoice", async () => ({ res: await STORE.voidInvoice(id), message: "Invoice voided" })),
+  reverse: (id) => confirmDialog("Reverse this payment?", "The payment is removed and the amount becomes due again. This cannot be undone. It does not refund any money.", "Reverse payment", async () => ({ res: await STORE.reversePayment(id), message: "Payment reversed" })),
+  reset: () => confirmDialog("Reset demo data?", "Everything you added or changed will be replaced with fresh sample data.", "Reset data", async () => ({ res: await STORE.reset(), message: "Demo data reset", go: "#/dashboard" })),
+  clear: () => { setQuery({ q: "", status: "", source: "", page: "" }); render(); },
+  sort: (key) => {
+    const r = route();
+    const def = LISTS[listKey(r.page)];
+    const current = r.query.get("sort") || def.sort;
+    const dir = current === key && (r.query.get("dir") || def.dir) === "asc" ? "desc" : "asc";
+    setQuery({ sort: key, dir, page: "" });
+    document.querySelector(`[data-action="sort"][data-id="${key}"]`)?.focus();
+  },
+  page: (n) => setQuery({ page: n }),
+};
+
+document.addEventListener("click", (e) => {
+  const el = e.target.closest("[data-action]");
+  if (el) ACTIONS[el.dataset.action]?.(el.dataset.id);
+});
+document.addEventListener("input", (e) => {
+  if (e.target.dataset.filter) setQuery({ [e.target.dataset.filter]: e.target.value, page: "" });
+  else { updateSalePreview(e.target); updateInvoicePreview(e.target); }
+});
+/* keeps the chosen demo subscriber valid, including after a data reset */
+function pickSubscriber() {
+  const choices = STORE.subscriberChoices();
+  if (!choices.some((m) => m.id === SESSION.memberId)) SESSION.memberId = choices[0]?.id ?? null;
+}
+document.addEventListener("change", async (e) => {
+  const isRole = e.target.matches("[data-role]");
+  if (!isRole && !e.target.matches("[data-member]")) return;
+  if (isRole) {
+    SESSION.role = e.target.value;
+    STORE.setPref("role", SESSION.role);
+  } else {
+    SESSION.memberId = e.target.value;
+    STORE.setPref("member", SESSION.memberId);
+  }
+  pickSubscriber();
+  /* the previous screen may not exist for the new role or member */
+  history.replaceState(null, "", isSubscriber() ? "#/invoices" : "#/dashboard");
+  await refresh();
+  document.querySelector(isRole ? "[data-role]" : "[data-member]").focus();
+});
+document.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const form = e.target;
+  if (form.dataset.form === "login") {
+    const submit = form.querySelector("button");
+    if (submit.disabled) return;
+    submit.disabled = true;
+    submit.textContent = "Signing in…";
+    form.reset(); /* discard whatever was typed */
+    await signIn();
+    return;
+  }
+  const button = form.querySelector(".actions .btn:last-child") || form.querySelector("button");
+  if (button.disabled) return;
+  const label = button.textContent;
+  const values = formValues(form);
+  button.disabled = true;
+  button.textContent = "Saving…";
+  const outcome = form.dataset.form === "settings"
+    ? { res: await STORE.saveSettings(values), message: "Settings saved" }
+    : await dialogSubmit(values);
+  button.disabled = false;
+  button.textContent = label;
+  if (!outcome.res.ok) { showErrors(form, outcome.res); return; }
+  if (form.dataset.form === "dialog") dialog.close();
+  if (outcome.go) history.pushState(null, "", outcome.go);
+  await refresh();
+  toast(outcome.message);
+});
+window.addEventListener("hashchange", () => { if (!DB) return; if (dialog.open) dialog.close(); render(); window.scrollTo(0, 0); });
+window.addEventListener("popstate", () => { if (DB) render(); });
+
+async function init() {
+  document.documentElement.dataset.theme = STORE.getPref("theme") === "light" ? "light" : "dark";
+  const savedRole = STORE.getPref("role");
+  const role = savedRole === "owner" ? "admin" : savedRole;
+  if (role in CONFIG.roles) SESSION.role = role;
+  const res = STORE.init();
+  if (!res.ok) {
+    app.innerHTML = html`<main><section class="card">${empty(res.error, html`<p style="margin-top:10px"><button type="button" class="btn danger" id="discard">Discard saved data and load sample data</button></p>`)}</section></main>`.s;
+    document.getElementById("discard").addEventListener("click", () => { STORE.discardCorrupt(); location.reload(); });
+    return;
+  }
+  persistent = res.data.persistent;
+  SESSION.signedIn = STORE.getPref("signedIn") === "yes";
+  SESSION.memberId = STORE.getPref("member");
+  pickSubscriber();
+  if (SESSION.signedIn && isSubscriber() && !location.hash) history.replaceState(null, "", "#/invoices");
+  await refresh();
+}
+init();
+</script>
+<!-- CHANGELOG
+v1.3 (2026-11-28): simulated login screen (any email and password), Sign out.
+v1.2 (2026-11-28): sample members already saved in a browser are renamed to Somali names, data schema 3.
+v1.1 (2026-11-28): subscriber view of own invoices and payments, demo Pay now, manual invoices, invoice type filter, Owner renamed to Admin, data schema 2.
+v1.0 (2026-11-28): members, plans, plan sales with invoices, payments, dashboard, settings, demo roles, light/dark, self-tests.
+-->
+</body>
+</html>
